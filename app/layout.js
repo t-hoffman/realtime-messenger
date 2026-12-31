@@ -8,6 +8,8 @@ import ConversationsProvider from "./context/ConversationsContext";
 import getConversations from "./actions/getConversations";
 import getUsers from "./actions/getUsers";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Messenger",
   description: "Realtime messenger app.",

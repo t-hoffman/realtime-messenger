@@ -80,14 +80,8 @@ export default function AuthForm() {
   );
 
   const socialAction = (action) => {
-    signIn(action, { redirect: false }).then((response) => {
-      if (response?.error) {
-        toast.error("Invalid credentials");
-      }
-
-      if (response?.ok && !response?.error) {
-        toast.success("Logged in!");
-      }
+    signIn(action, {
+      callbackUrl: "/users",
     });
   };
 

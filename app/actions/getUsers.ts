@@ -1,6 +1,6 @@
 "use server";
 
-import db, { UserTable } from "@/app/libs/drizzle";
+import getDb, { UserTable } from "@/app/libs/drizzle";
 import getSession from "./getSession";
 import { desc, eq, not } from "drizzle-orm";
 
@@ -11,6 +11,8 @@ const getUsers = async () => {
   // if (!session?.user?.email) return [];
 
   try {
+    const db = await getDb();
+
     const users = await db
       .select()
       .from(UserTable)

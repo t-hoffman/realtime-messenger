@@ -1,8 +1,10 @@
-import db, { ConversationTable, MessageTable } from "@/app/libs/drizzle";
+import getDb, { ConversationTable, MessageTable } from "@/app/libs/drizzle";
 import { desc, eq } from "drizzle-orm";
 import { Message, MessageInput } from "../types/message";
 
 export async function getMessagesInConversation(conversationId: string) {
+  const db = await getDb();
+
   const messages = await db
     .select()
     .from(MessageTable)
@@ -21,6 +23,8 @@ export async function addMessage(message: MessageInput, context: any) {
   // if (!currentUser?.id || !currentUser?.email) {
   //   throw new Error("User not authorized.");
   // }
+
+  const db = await getDb();
 
   const [newMessage] = await db
     .insert(MessageTable)

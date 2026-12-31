@@ -1,6 +1,6 @@
 "use server";
 
-import db, { UserTable } from "@/app/libs/drizzle";
+import getDb, { UserTable } from "@/app/libs/drizzle";
 import getSession from "./getSession";
 import { eq } from "drizzle-orm";
 
@@ -16,10 +16,12 @@ const getCurrentUser = async (sessionUser: any | null = null) => {
       return defaultReturn;
     }
 
+    const db = await getDb();
+
     const [selectedUser] = await db
       .select()
       .from(UserTable)
-      .where(eq(UserTable.id, session.user.id)) // was .email
+      .where(eq(UserTable.id, session.user.id))
       .limit(1);
 
     if (!selectedUser) {

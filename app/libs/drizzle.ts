@@ -1,59 +1,68 @@
-import "dotenv/config";
-import mysql from "mysql2";
-import { URL } from "url";
+import "server-only";
+import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { drizzle } from "drizzle-orm/mysql2";
+import mysql from "mysql2";
+
+async function getDatabaseUrl() {
+  // Use the local environment variable when available.
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+
+  if (process.env.NODE_ENV !== "production") {
+    throw new Error("Set DATABASE_URL in your local .env file.");
+  }
+
+  const ssm = new SSMClient({ region: "us-west-1" });
+
+  try {
+    const { Parameter } = await ssm.send(
+      new GetParameterCommand({
+        Name: "/messenger/production/DATABASE_URL",
+        WithDecryption: true,
+      })
+    );
+
+    if (!Parameter?.Value) {
+      throw new Error("Database parameter is empty.");
+    }
+
+    return Parameter.Value;
+  } finally {
+    ssm.destroy();
+  }
+}
+
+async function createDatabase() {
+  const uri = await getDatabaseUrl();
+
+  if (!uri.startsWith("mysql://") || !URL.canParse(uri)) {
+    throw new Error("Invalid MySQL connection URL.");
+  }
+
+  const pool = mysql.createPool({
+    uri,
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    idleTimeout: 60000,
+  });
+
+  process.once("SIGTERM", () => pool.end());
+  process.once("SIGINT", () => pool.end());
+
+  return drizzle(pool);
+}
 
 declare global {
-  var _db: ReturnType<typeof drizzle> | undefined;
+  var messengerDb: ReturnType<typeof createDatabase> | undefined;
 }
 
-const dbUrl = process.env.NEXT_PUBLIC_DATABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_DATABASE_URL)
-  : null;
-
-if (!dbUrl) throw new Error("DATABASE_URL is not defined.");
-
-const pool = mysql.createPool({
-  host: dbUrl.hostname,
-  user: dbUrl.username,
-  password: dbUrl.password,
-  database: dbUrl.pathname.slice(1),
-  port: dbUrl.port ? Number(dbUrl.port) : 3306,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  idleTimeout: 60000,
-});
-
-const db = globalThis._db || drizzle(pool);
-
-if (process.env.NODE_ENV !== "production") {
-  globalThis._db = db;
+export default function getDb() {
+  return (globalThis.messengerDb ??= createDatabase().catch((error) => {
+    globalThis.messengerDb = undefined;
+    throw error;
+  }));
 }
 
-let isShutdownListenerAdded = false;
-
-async function shutdown(signal: string) {
-  if (isShutdownListenerAdded) return;
-  isShutdownListenerAdded = true;
-
-  console.log(`Received ${signal}. Closing resources...`);
-
-  pool.end((err) => {
-    if (err) {
-      console.error("Error closing the database pool:", err);
-      process.exit(1);
-    } else {
-      console.log("Database pool closed.");
-      process.exit(0);
-    }
-  });
-}
-
-process.once("SIGINT", () => shutdown("SIGINT"));
-process.once("SIGTERM", () => shutdown("SIGTERM"));
-
-export default db;
 export {
   ConversationTable,
   MessageTable,

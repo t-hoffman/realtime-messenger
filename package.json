@@ -13,6 +13,7 @@
     "@apollo/server": "^4.11.2",
     "@as-integrations/next": "^3.2.0",
     "@auth/drizzle-adapter": "^1.7.3",
+    "@aws-sdk/client-ssm": "^3.1200.0",
     "@headlessui/react": "^2.2.0",
     "@tailwindcss/forms": "^0.5.9",
     "aws-appsync-auth-link": "^3.0.7",

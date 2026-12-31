@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import db, { UserTable } from "@/app/libs/drizzle";
+import getDb, { UserTable } from "@/app/libs/drizzle";
 import { eq } from "drizzle-orm";
 import { User, UpdateUserInput, NewUserInput } from "../types/user";
 
@@ -8,6 +8,8 @@ import { User, UpdateUserInput, NewUserInput } from "../types/user";
 */
 
 export async function getUserById(id: string) {
+  const db = await getDb();
+
   const [user] = await db
     .select({
       id: UserTable.id,
@@ -26,6 +28,8 @@ export async function getUserById(id: string) {
 }
 
 export async function getAllUsers() {
+  const db = await getDb();
+
   return await db.select().from(UserTable);
 }
 
@@ -40,6 +44,8 @@ export async function updateUserById(input: UpdateUserInput, context: any) {
   // ) {
   //   throw new Error("Unauthorized User");
   // }
+
+  const db = await getDb();
 
   const updatedUser = await db
     .update(UserTable)
@@ -71,6 +77,7 @@ export async function createNewUser(input: NewUserInput) {
   }
 
   const hashedPassword = await bcrypt.hash(password, 12);
+  const db = await getDb();
 
   const [user] = await db
     .insert(UserTable)

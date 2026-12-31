@@ -1,6 +1,14 @@
-import { authOptions } from "@/app/libs/NextAuth";
+import { getAuthOptions } from "@/app/libs/NextAuth";
 import NextAuth from "next-auth";
+import type { NextRequest } from "next/server";
 
-const handler = NextAuth(authOptions);
+async function handler(
+  request: NextRequest,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const authOptions = await getAuthOptions();
+
+  return NextAuth(request, context, authOptions);
+}
 
 export { handler as GET, handler as POST };

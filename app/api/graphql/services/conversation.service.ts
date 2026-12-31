@@ -1,4 +1,4 @@
-import db, {
+import getDb, {
   ConversationTable,
   MessageTable,
   UserConversationsTable,
@@ -16,6 +16,8 @@ const convoSQLTransaction = async (
   conversationInfo: Object,
   members: Array<String>
 ) => {
+  const db = await getDb();
+
   return db.transaction(async (trx) => {
     const [{ id }] = await trx
       .insert(ConversationTable)
@@ -38,6 +40,7 @@ const convoSQLTransaction = async (
 const directConvoExists = async (userId1: string, userId2: string) => {
   const UC1 = aliasedTable(UserConversationsTable, "UC1");
   const UC2 = aliasedTable(UserConversationsTable, "UC2");
+  const db = await getDb();
 
   const query = await db
     .select()
@@ -130,6 +133,8 @@ export async function getConversationsByUser(userId: string, context: any) {
   //   throw new Error("Unauthorized User");
   // }
 
+  const db = await getDb();
+
   const conversations = await db
     .select({
       id: ConversationTable.id,
@@ -150,6 +155,8 @@ export async function getConversationsByUser(userId: string, context: any) {
 }
 
 export async function getUsersInConversation(conversation: Conversation) {
+  const db = await getDb();
+
   return await db
     .select({
       id: UserTable.id,
@@ -175,6 +182,7 @@ export async function getConversationById(id: string, context: any) {
   // }
 
   const { currentUser } = context;
+  const db = await getDb();
 
   const [conversation] = await db
     .select({
@@ -215,6 +223,8 @@ export async function deleteConversationById(
   // if (!currentUser?.id || !currentUser?.email) {
   //   throw new Error("Unauthorized User");
   // }
+
+  const db = await getDb();
 
   const userInConvo = await db
     .select()
