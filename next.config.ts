@@ -2,6 +2,9 @@
 const nextConfig = {
   outputFileTracingRoot: process.cwd(),
   serverExternalPackages: ["mysql2"],
+  outputFileTracingIncludes: {
+    "/*": ["./certs/ca.pem"],
+  },
   env: {
     NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
     NEXTAUTH_URL: process.env.NEXTAUTH_URL,

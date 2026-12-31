@@ -1,4 +1,6 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2";
@@ -40,6 +42,12 @@ async function createDatabase() {
 
   const pool = mysql.createPool({
     uri,
+    ssl: {
+      ca: readFileSync(join(process.cwd(), "certs", "ca.pem")),
+      rejectUnauthorized: true,
+      verifyIdentity: true,
+      minVersion: "TLSv1.2",
+    },
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
